@@ -8,6 +8,10 @@ Lettere TV è pensata per i bambini che stanno prendendo confidenza con una tast
 
 ![Lettere TV mostra la riga CIAO e il punto esclamativo appena digitato, ancora in grande](site/assets/esercizio.webp)
 
+## Una cosa alla volta
+
+La schermata di scrittura si ispira all’**isolamento della difficoltà**, un principio montessoriano che invita a esercitare un aspetto dell’attività alla volta. Qui l’attenzione va al legame tra il tasto premuto, il carattere che compare e il suo posto nella riga. L’animazione rende visibile proprio quel passaggio. I bambini scelgono cosa scrivere, vedono subito il risultato e possono correggersi al proprio ritmo. [Glossario dell’Association Montessori Internationale](https://montessori-ami.org/node/2170)
+
 ## Come si usa
 
 Apri la versione web oppure installa l’APK e avvia **Lettere TV** dalla schermata delle app di Android TV. Per scrivere sulla TV serve una tastiera fisica. Puoi digitare lettere, numeri, spazi e punteggiatura. Puoi usare l’app senza account. Su Android TV funziona anche offline.
