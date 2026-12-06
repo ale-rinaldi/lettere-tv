@@ -1,0 +1,1 @@
+La versione web apre l’esercizio a schermo intero quando il browser lo consente. Esc esce e torna alla Home.

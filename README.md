@@ -22,6 +22,8 @@ Apri la versione web oppure installa l’APK e avvia **Lettere TV** dalla scherm
 
 In **Impostazioni** puoi personalizzare ritardi, dimensioni, colori, luminosità, puntatore e scorciatoie. Il testo è maiuscolo per impostazione iniziale. Attiva **Permetti lettere minuscole** per rispettare come digiti i caratteri. Le preferenze si salvano sul dispositivo o nel `localStorage` del browser. [Privacy](https://ale-rinaldi.github.io/lettere-tv/privacy.html).
 
+Nel browser, **Inizia** o il primo carattere digitato avviano l’esercizio a schermo intero, se il browser lo consente. **Esc** chiude lo schermo intero e torna alla Home.
+
 ## Installazione su Android TV
 
 [Scarica l’APK firmato](https://ale-rinaldi.github.io/lettere-tv/downloads/lettere-tv.apk). Aprilo con il gestore file del televisore, se supportato, oppure installalo dal computer dopo aver collegato la TV ad ADB:

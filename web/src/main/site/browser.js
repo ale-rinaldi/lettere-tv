@@ -10,7 +10,9 @@
     const start = document.querySelector('#start');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const storageKey = 'lettere-tv-settings';
+    const fullscreenRoot = document.documentElement;
     let screen = 'home';
+    let exerciseFullscreen = false;
     let frame = 0;
     let timer = 0;
 
@@ -74,11 +76,17 @@
         preferences.hidden = next !== 'settings';
         canvas.hidden = next !== 'exercise';
         if (next === 'exercise') {
+            if (document.fullscreenEnabled && !document.fullscreenElement) {
+                fullscreenRoot.requestFullscreen().catch(() => {
+                    // The exercise also works in a regular browser window.
+                });
+            }
             start.textContent = 'Riprendi';
             canvas.classList.toggle('hide-pointer', hideBoardPointer());
             field.focus({ preventScroll: true });
             requestDraw();
         } else {
+            exitExerciseFullscreen();
             cancelAnimationFrame(frame);
             frame = 0;
             clearTimeout(timer);
@@ -96,6 +104,13 @@
                 document.querySelector('#clear-key').textContent = labels.get(shortcuts.get('CLEAR'));
                 start.focus();
             }
+        }
+    }
+
+    function exitExerciseFullscreen() {
+        if (document.fullscreenElement === fullscreenRoot) {
+            exerciseFullscreen = false;
+            document.exitFullscreen().catch(() => {});
         }
     }
 
@@ -203,6 +218,16 @@
 
     const previous = saved('lettere-tv-brightness');
     startBoard(/^\d+$/.test(previous) ? Number(previous) : -1, saved(storageKey), context);
+    document.addEventListener('fullscreenchange', () => {
+        const active = document.fullscreenElement === fullscreenRoot;
+        const exited = exerciseFullscreen && !active;
+        exerciseFullscreen = active;
+        if (active && screen !== 'exercise') {
+            exitExerciseFullscreen();
+        } else if (exited && screen === 'exercise') {
+            show('home');
+        }
+    });
     window.addEventListener('keydown', (event) => {
         if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
             (event.altKey && !event.getModifierState('AltGraph'))) {
