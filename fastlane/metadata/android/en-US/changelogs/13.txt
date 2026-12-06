@@ -1,0 +1,1 @@
+The exercise filters unused keys and shortcuts delivered to the app. Esc returns home and turns off the filter.

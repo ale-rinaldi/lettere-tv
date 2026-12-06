@@ -1,0 +1,1 @@
+Durante l’esercizio vengono filtrati i tasti inutilizzati e le scorciatoie che arrivano all’app. Esc torna alla Home e disattiva il filtro.

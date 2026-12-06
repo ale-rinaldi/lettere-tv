@@ -77,7 +77,8 @@
         canvas.hidden = next !== 'exercise';
         if (next === 'exercise') {
             if (document.fullscreenEnabled && !document.fullscreenElement) {
-                fullscreenRoot.requestFullscreen().catch(() => {
+                const options = navigator.keyboard?.lock ? undefined : { keyboardLock: 'browser' };
+                fullscreenRoot.requestFullscreen(options).catch(() => {
                     // The exercise also works in a regular browser window.
                 });
             }
@@ -110,6 +111,7 @@
     function exitExerciseFullscreen() {
         if (document.fullscreenElement === fullscreenRoot) {
             exerciseFullscreen = false;
+            navigator.keyboard?.unlock?.();
             document.exitFullscreen().catch(() => {});
         }
     }
@@ -222,37 +224,79 @@
         const active = document.fullscreenElement === fullscreenRoot;
         const exited = exerciseFullscreen && !active;
         exerciseFullscreen = active;
+        if (exited) navigator.keyboard?.unlock?.();
         if (active && screen !== 'exercise') {
             exitExerciseFullscreen();
+        } else if (active) {
+            navigator.keyboard?.lock?.().catch(() => {
+                // Key events delivered normally are still handled by the exercise.
+            });
         } else if (exited && screen === 'exercise') {
             show('home');
         }
     });
+
+    function suppress(event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+    function compositionKey(event) {
+        return event.isComposing || event.key === 'Dead' || event.key === 'Process';
+    }
+
     window.addEventListener('keydown', (event) => {
-        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
-            (event.altKey && !event.getModifierState('AltGraph'))) {
-            return;
-        }
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            if (!event.repeat && screen !== 'home') show('home');
+        if (event.defaultPrevented) return;
+        if (event.key === 'Escape' && screen !== 'home') {
+            suppress(event);
+            if (!event.repeat) show('home');
             return;
         }
         if (screen === 'settings') return;
-        if (screen === 'home' && event.target instanceof HTMLButtonElement &&
-            (event.key === 'Enter' || event.key === ' ')) {
+
+        const altGraph = event.getModifierState('AltGraph');
+        const shortcut = event.metaKey || ((event.ctrlKey || event.altKey) && !altGraph);
+        const printable = [...event.key].length === 1;
+        if (screen === 'home') {
+            const buttonAction = event.target instanceof HTMLButtonElement && event.key === ' ';
+            if (!shortcut && !compositionKey(event) && printable && !buttonAction &&
+                type(event.key, event.repeat)) {
+                event.preventDefault();
+            }
             return;
         }
+
+        if (event.target === field && compositionKey(event) && !event.metaKey && (!event.ctrlKey || altGraph)) {
+            // Let the browser compose accents and other text in the exercise field.
+            event.stopImmediatePropagation();
+        } else if (shortcut) {
+            suppress(event);
+        } else if (!altGraph && !event.shiftKey && pressExerciseKey(event)) {
+            suppress(event);
+        } else if (printable && (!event.repeat || repeatBoardCharacters()) && event.target === field) {
+            event.stopImmediatePropagation();
+        } else {
+            suppress(event);
+            if (printable && (!event.repeat || repeatBoardCharacters())) type(event.key, event.repeat);
+        }
+    }, { capture: true });
+
+    function pressExerciseKey(event) {
         const brightness = boardBrightness();
-        if (screen === 'exercise' && pressBoardKey(event.key, event.repeat)) {
-            event.preventDefault();
+        if (pressBoardKey(event.key, event.repeat)) {
             if (brightness !== boardBrightness()) save();
             if (!event.repeat) requestDraw();
-        } else if ([...event.key].length === 1 &&
-            ((event.repeat && !repeatBoardCharacters()) || document.activeElement !== field)) {
-            if (type(event.key, event.repeat)) event.preventDefault();
+            return true;
         }
-    });
+        return false;
+    }
+
+    window.addEventListener('keyup', (event) => {
+        if (screen === 'exercise' && !compositionKey(event)) suppress(event);
+    }, { capture: true });
+    window.addEventListener('contextmenu', (event) => {
+        if (screen === 'exercise') suppress(event);
+    }, { capture: true });
     field.addEventListener('input', (event) => {
         if (!event.isComposing) consumeInput(event.inputType !== 'insertFromPaste');
     });

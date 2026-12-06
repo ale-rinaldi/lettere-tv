@@ -24,6 +24,8 @@ In **Impostazioni** puoi personalizzare ritardi, dimensioni, colori, luminosità
 
 Nel browser, **Inizia** o il primo carattere digitato avviano l’esercizio a schermo intero, se il browser lo consente. **Esc** chiude lo schermo intero e torna alla Home.
 
+Durante l’esercizio vengono filtrati i tasti e le scorciatoie che il browser o Android consegnano all’app. Le combinazioni riservate al sistema possono restare attive. Il filtro termina quando torni alla Home.
+
 ## Installazione su Android TV
 
 [Scarica l’APK firmato](https://ale-rinaldi.github.io/lettere-tv/downloads/lettere-tv.apk). Aprilo con il gestore file del televisore, se supportato, oppure installalo dal computer dopo aver collegato la TV ad ADB:

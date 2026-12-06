@@ -11,14 +11,14 @@ RepoType: git
 Repo: https://github.com/ale-rinaldi/lettere-tv.git
 
 Builds:
-  - versionName: 0.1.11
-    versionCode: 12
-    commit: v0.1.11
+  - versionName: 0.1.12
+    versionCode: 13
+    commit: v0.1.12
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.1.11
-CurrentVersionCode: 12
+CurrentVersion: 0.1.12
+CurrentVersionCode: 13

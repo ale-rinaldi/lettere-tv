@@ -121,8 +121,8 @@ public final class MainActivity extends Activity {
         int keyCode = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         boolean repeat = event.getRepeatCount() != 0;
-        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
-            if (down && !repeat && screen != Screen.HOME) openHome();
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE && screen != Screen.HOME) {
+            if (down && !repeat) openHome();
             return true;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
@@ -132,25 +132,33 @@ public final class MainActivity extends Activity {
         }
         if (screen == Screen.SETTINGS) return super.dispatchKeyEvent(event);
 
+        int digit = digitFallback(keyCode);
         if (screen == Screen.EXERCISE) {
-            Key action = settings.action(keyName(keyCode));
-            if (action != null) {
-                if (down && !repeat) press(action);
-                return true;
+            if (down && !event.isCtrlPressed() && !event.isMetaPressed()) {
+                Key action = settings.action(keyName(keyCode));
+                if (action == null) {
+                    addCharacter(event, digit);
+                } else if (!repeat && event.hasNoModifiers()) {
+                    press(action);
+                }
             }
+            // Keep unhandled keys, including numeric keys, out of the platform fallback.
+            return true;
         }
-
-        boolean numberRow = keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9;
-        boolean numberPad = keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9;
-        if (numberRow || numberPad) {
-            // Consume both halves of a numeric keypress before the TV's channel shortcut.
-            if (down) {
-                int first = numberRow ? KeyEvent.KEYCODE_0 : KeyEvent.KEYCODE_NUMPAD_0;
-                addCharacter(event, '0' + keyCode - first);
-            }
+        if (down && digit != 0 && addCharacter(event, digit)) {
             return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private static int digitFallback(int keyCode) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            return '0' + keyCode - KeyEvent.KEYCODE_0;
+        }
+        if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+            return '0' + keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+        }
+        return 0;
     }
 
     @Override
