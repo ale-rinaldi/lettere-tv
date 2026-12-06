@@ -200,9 +200,12 @@ public final class BrowserApp {
     private static native Metrics metrics(JSObject context, String text);
 
     @JSBody(params = "context", script = """
-            const metrics = context.measureText('Égj');
-            return ((metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent)
-                - (metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent)) / 2;
+            var metrics = context.measureText('Égj');
+            var ascent = typeof metrics.fontBoundingBoxAscent === 'number'
+                ? metrics.fontBoundingBoxAscent : metrics.actualBoundingBoxAscent;
+            var descent = typeof metrics.fontBoundingBoxDescent === 'number'
+                ? metrics.fontBoundingBoxDescent : metrics.actualBoundingBoxDescent;
+            return (descent - ascent) / 2;
             """)
     private static native float center(JSObject context);
 
