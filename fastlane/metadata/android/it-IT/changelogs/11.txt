@@ -1,0 +1,1 @@
+Prima versione pubblica. Scrittura animata, carattere singolo a tutto schermo, impostazioni salvate e opzione per mantenere le lettere minuscole.

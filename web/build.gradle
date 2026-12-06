@@ -1,0 +1,43 @@
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.16.0'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation teavm.libs.jso
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+teavm.js {
+    mainClass = 'it.alerinaldi.letteretv.web.BrowserApp'
+    targetFileName = 'lettere.js'
+}
+
+def generatedScript = layout.buildDirectory.file('generated/teavm/js/lettere.js')
+def pageTemplate = layout.projectDirectory.file('src/main/site/index.html')
+def browserScript = layout.projectDirectory.file('src/main/site/browser.js')
+def license = rootProject.layout.projectDirectory.file('LICENSE')
+def notices = rootProject.layout.projectDirectory.file('site/teavm-notice.txt')
+def site = layout.buildDirectory.file('site/index.html')
+
+tasks.register('buildSite') {
+    dependsOn tasks.named('generateJavaScript')
+    inputs.files generatedScript, pageTemplate, browserScript, license, notices
+    outputs.file site
+    doLast {
+        def runtime = generatedScript.get().asFile.getText('UTF-8')
+        def browser = browserScript.asFile.getText('UTF-8')
+        def attribution = license.asFile.getText('UTF-8') + '\n' + notices.asFile.getText('UTF-8')
+        def output = site.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(pageTemplate.asFile.getText('UTF-8')
+            .replace('/* COMPILED_JAVA */', runtime)
+            .replace('/* BROWSER_ADAPTER */', browser)
+            .replace('<!-- SOFTWARE_LICENSE -->', "<!--\n${attribution.replace('-->', '-- >')}\n-->"), 'UTF-8')
+    }
+}

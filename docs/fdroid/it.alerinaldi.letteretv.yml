@@ -1,0 +1,24 @@
+Categories:
+  - Education
+License: Apache-2.0
+AuthorName: Alessandro Rinaldi
+WebSite: https://ale-rinaldi.github.io/lettere-tv/
+SourceCode: https://github.com/ale-rinaldi/lettere-tv
+IssueTracker: https://github.com/ale-rinaldi/lettere-tv/issues
+
+AutoName: Lettere TV
+RepoType: git
+Repo: https://github.com/ale-rinaldi/lettere-tv.git
+
+Builds:
+  - versionName: 0.1.10
+    versionCode: 11
+    commit: v0.1.10
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.10
+CurrentVersionCode: 11

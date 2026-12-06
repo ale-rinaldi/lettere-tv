@@ -1,0 +1,1 @@
+First public release. Animated typing, single-character mode, saved settings, and optional lowercase letters.

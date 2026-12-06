@@ -1,0 +1,5 @@
+Lettere TV helps children get familiar with a physical keyboard. Press a key to see the character appear in large type, then watch it move into the line you are writing.
+
+Explore letters, digits, spaces, and punctuation. Choose between a line of text and one full-screen character, and customize timing, colors, sizes, brightness, and shortcuts. You can also allow lowercase letters.
+
+The interface is in Italian. The Android TV exercise requires a physical keyboard. The app works offline, with no ads, accounts, or purchases. Preferences stay on the device.

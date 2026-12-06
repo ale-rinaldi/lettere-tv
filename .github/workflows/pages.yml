@@ -1,0 +1,85 @@
+name: Pubblica su GitHub Pages
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: pages-signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the release tag
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build the release
+        run: ./gradlew --no-daemon :web:buildSite :app:lintRelease :app:assembleRelease
+      - name: Stage website and sign the APK
+        env:
+          PAGES_SIGNING_KEY: ${{ secrets.PAGES_SIGNING_KEY }}
+          PAGES_SIGNING_PASSWORD: ${{ secrets.PAGES_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
+          version=$("$tools/aapt" dump badging "$unsigned" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+          test "$GITHUB_REF_NAME" = "v$version"
+          mkdir -p publish/web publish/downloads
+          cp -R site/. publish/
+          cp web/build/site/index.html publish/web/index.html
+          cp LICENSE publish/LICENSE.txt
+          sed -i -e "s|@@TAG_URL@@|https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME|g" \
+            -e "s|@@TAG@@|$GITHUB_REF_NAME|g" publish/index.html
+          umask 077
+          keyfile=$(mktemp "$RUNNER_TEMP/lettere-tv-signing.XXXXXX")
+          trap 'rm -f -- "$keyfile"' EXIT
+          printf '%s' "$PAGES_SIGNING_KEY" | base64 --decode > "$keyfile"
+          "$tools/apksigner" sign --ks "$keyfile" --ks-key-alias pages \
+            --ks-pass env:PAGES_SIGNING_PASSWORD --v4-signing-enabled false \
+            --out publish/downloads/lettere-tv.apk "$unsigned"
+          "$tools/zipalign" -c -P 16 4 publish/downloads/lettere-tv.apk
+          "$tools/apksigner" verify --print-certs publish/downloads/lettere-tv.apk \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+            | diff -u docs/pages-certificate.sha256 -
+          chmod 644 publish/downloads/lettere-tv.apk
+          umask 022
+          (cd publish/downloads && sha256sum lettere-tv.apk > SHA256SUMS)
+          printf '{"tag":"%s","commit":"%s"}\n' "$GITHUB_REF_NAME" "$(git rev-parse HEAD)" > publish/version.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: publish
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

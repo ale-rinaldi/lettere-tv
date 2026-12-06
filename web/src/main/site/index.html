@@ -1,0 +1,174 @@
+<!doctype html>
+<!-- SOFTWARE_LICENSE -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Lettere TV</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #000;
+      color: #f6f4ef;
+      font: 16px system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #board {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #board.hide-pointer { cursor: none; }
+    .visually-hidden {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    #welcome {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+    #welcome[hidden] { display: none; }
+    .panel {
+      width: min(100%, 30rem);
+      padding: clamp(24px, 6vw, 40px);
+      border: 1px solid #29374a;
+      border-radius: 24px;
+      background: #142234;
+      text-align: center;
+      pointer-events: auto;
+    }
+    .mark {
+      display: inline-grid;
+      width: 3rem;
+      height: 3rem;
+      place-items: center;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: #304d70;
+      box-shadow: 0 4px #527495;
+      color: #ffde99;
+      font-size: 1.65rem;
+      font-weight: 750;
+    }
+    h1 { margin: 0; font-size: clamp(1.9rem, 8vw, 2.7rem); }
+    p { margin: 8px 0 22px; color: #bfcbd9; }
+    button {
+      padding: 11px 22px;
+      border: 0;
+      border-radius: 9px;
+      background: #ffde99;
+      color: #182537;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #83e0bd;
+      outline-offset: 4px;
+    }
+    .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .secondary { background: #243750; color: #f6f4ef; }
+    #preferences {
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      padding: clamp(12px, 4vw, 36px);
+      color-scheme: dark;
+    }
+    .settings-panel {
+      margin: 0 auto;
+      width: min(100%, 42rem);
+      padding: clamp(16px, 5vw, 36px);
+      text-align: left;
+    }
+    .settings-panel h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); }
+    .settings-panel header { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+    fieldset { margin: 22px 0 16px; padding: 0; border: 0; min-width: 0; }
+    legend { margin-bottom: 10px; padding: 0; color: #ffde99; font-size: 1.15rem; font-weight: 700; }
+    .setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #29374a;
+    }
+    .setting:focus-within { background: #1b2c43; }
+    .setting input, .setting select { accent-color: #83e0bd; }
+    .setting input[type="checkbox"] { width: 20px; height: 20px; }
+    .setting input[type="range"] { width: 9rem; }
+    .setting input[type="color"] { width: 3rem; height: 2rem; }
+    .setting select {
+      padding: 5px 8px;
+      border: 1px solid #4a607d;
+      border-radius: 6px;
+      background: #243750;
+      color: #fff;
+      font: inherit;
+    }
+    .setting output { min-width: 5ch; text-align: right; color: #bfcbd9; font-variant-numeric: tabular-nums; }
+    .setting-value { display: flex; align-items: center; gap: 8px; }
+    .settings-panel p { margin: 10px 0 16px; }
+
+    .keys {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 12px;
+      margin: 20px 0 0;
+      color: #c9d4e2;
+      font-size: .85rem;
+    }
+    kbd { color: #fff; font: inherit; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <canvas id="board" aria-hidden="true" hidden></canvas>
+  <textarea id="typing" class="visually-hidden" tabindex="-1" aria-label="Scrivi un testo"
+    autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div id="status" class="visually-hidden" aria-live="polite"></div>
+  <main id="welcome">
+    <div class="panel">
+      <span class="mark" aria-hidden="true">A</span>
+      <h1>Lettere TV</h1>
+      <p>Digita sulla tastiera per cominciare.</p>
+      <div class="actions">
+        <button id="start" type="button">Inizia</button>
+        <button id="settings-button" class="secondary" type="button">Impostazioni</button>
+      </div>
+      <div class="keys">
+        <span><kbd id="mode-key">F1</kbd> carattere singolo</span>
+        <span><kbd id="clear-key">Invio</kbd> svuota</span>
+        <span><kbd>Esc</kbd> Home</span>
+      </div>
+    </div>
+  </main>
+  <section id="preferences" aria-labelledby="settings-heading" hidden>
+    <div class="panel settings-panel">
+      <header>
+        <button id="home-button" class="secondary" type="button">Home</button>
+        <h1 id="settings-heading">Impostazioni</h1>
+      </header>
+      <div id="setting-fields"></div>
+      <p>Esc torna sempre alla Home.</p>
+      <button id="reset-settings" class="secondary" type="button">Ripristina i valori predefiniti</button>
+    </div>
+  </section>
+  <script>/* COMPILED_JAVA */</script>
+  <script>/* BROWSER_ADAPTER */</script>
+</body>
+</html>
