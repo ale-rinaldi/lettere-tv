@@ -6,7 +6,7 @@ Lettere TV è pensata per i bambini che stanno prendendo confidenza con una tast
 
 [**Prova nel browser**](https://ale-rinaldi.github.io/lettere-tv/web/) · [**Scarica l’APK per Android TV**](https://ale-rinaldi.github.io/lettere-tv/downloads/lettere-tv.apk) · [Pagina del progetto](https://ale-rinaldi.github.io/lettere-tv/)
 
-![Lettere TV mostra la riga CIAO e la cifra appena digitata, ancora in grande](site/assets/esercizio.webp)
+![Lettere TV mostra la riga CIAO e il punto esclamativo appena digitato, ancora in grande](site/assets/esercizio.webp)
 
 ## Come si usa
 
