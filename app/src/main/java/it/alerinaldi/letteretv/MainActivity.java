@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
 
     private TypingSession session;
     private AppSettings settings;
+    private KeyCallbacks callbacks;
     private Screen screen;
     private boolean started;
     private OnBackInvokedCallback backCallback;
@@ -43,6 +44,7 @@ public final class MainActivity extends Activity {
         String saved = getPreferences(MODE_PRIVATE).getString(SETTINGS_KEY, "");
         settings = new AppSettings(brightness, saved);
         session = new TypingSession(settings);
+        callbacks = new KeyCallbacks(this);
         if (savedState != null) {
             ArrayList<String> savedCharacters = savedState.getStringArrayList(LETTERS_KEY);
             session.restore(savedCharacters == null ? Collections.emptyList() : savedCharacters,
@@ -81,13 +83,13 @@ public final class MainActivity extends Activity {
         pendingAccent = 0;
         session.scene().settle();
         screen = Screen.HOME;
-        setContentView(new HomeScreens(this, settings).home(started));
+        setContentView(new HomeScreens(this, settings, callbacks).home(started));
         updateBackCallback();
     }
 
     void openSettings() {
         screen = Screen.SETTINGS;
-        setContentView(new HomeScreens(this, settings).preferences());
+        setContentView(new HomeScreens(this, settings, callbacks).preferences());
         updateBackCallback();
     }
 
@@ -121,6 +123,9 @@ public final class MainActivity extends Activity {
         int keyCode = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         boolean repeat = event.getRepeatCount() != 0;
+        if (screen == Screen.EXERCISE && down && !repeat && event.hasNoModifiers()) {
+            callbacks.trigger(keyCode);
+        }
         if (keyCode == KeyEvent.KEYCODE_ESCAPE && screen != Screen.HOME) {
             if (down && !repeat) openHome();
             return true;
@@ -232,7 +237,10 @@ public final class MainActivity extends Activity {
                 || ValueAnimator.areAnimatorsEnabled();
         boolean handled = session.type(character, repeat, animate, SystemClock.uptimeMillis());
         if (handled) {
-            if (screen == Screen.HOME) openExercise();
+            if (screen == Screen.HOME) {
+                openExercise();
+                if (!repeat && event.hasNoModifiers()) callbacks.trigger(event.getKeyCode());
+            }
             board.invalidate();
         }
         return handled;

@@ -9,6 +9,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -22,6 +23,11 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
+
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.List;
 
 import it.alerinaldi.letteretv.core.AppSettings;
 import it.alerinaldi.letteretv.core.AppSettings.Key;
@@ -38,12 +44,14 @@ final class HomeScreens {
 
     private final MainActivity activity;
     private final AppSettings settings;
+    private final KeyCallbacks callbacks;
     private final String[] bindingNames = AppSettings.bindableKeys();
     private final Spinner[] bindingControls = new Spinner[Key.values().length];
 
-    HomeScreens(MainActivity activity, AppSettings settings) {
+    HomeScreens(MainActivity activity, AppSettings settings, KeyCallbacks callbacks) {
         this.activity = activity;
         this.settings = settings;
+        this.callbacks = callbacks;
     }
 
     View home(boolean started) {
@@ -105,6 +113,7 @@ final class HomeScreens {
         LinearLayout.LayoutParams titleSize = new LinearLayout.LayoutParams(0, -2, 1);
         titleSize.leftMargin = dp(14);
         header.addView(title, titleSize);
+        header.addView(button("Avanzate", false, this::showKeyCallbacks));
         card.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(activity);
@@ -128,11 +137,131 @@ final class HomeScreens {
                         .setNegativeButton("Annulla", null)
                         .setPositiveButton("Ripristina", (dialog, which) -> {
                             settings.reset();
+                            callbacks.clear();
                             activity.saveSettings();
                             activity.openSettings();
                         }).show()), 12);
         back.requestFocus();
         return root;
+    }
+
+    private void showKeyCallbacks() {
+        List<Integer> keys = new ArrayList<>();
+        List<String> rows = new ArrayList<>();
+        for (int key : callbacks.keys()) {
+            KeyCallbacks.Callback callback = callbacks.get(key);
+            if (callback != null) {
+                keys.add(key);
+                rows.add(KeyCallbacks.label(key) + " · " + callback.method.name());
+            }
+        }
+        rows.add("Aggiungi azione HTTP");
+        new AlertDialog.Builder(activity)
+                .setTitle("Avanzate · Azioni HTTP")
+                .setItems(rows.toArray(new String[0]), (dialog, index) ->
+                        editCallback(index == keys.size() ? KeyEvent.KEYCODE_UNKNOWN : keys.get(index)))
+                .setNegativeButton("Chiudi", null)
+                .show();
+    }
+
+    private void editCallback(int previousKey) {
+        KeyCallbacks.Callback previous = callbacks.get(previousKey);
+        int[] key = {previousKey};
+        boolean[] listening = {false};
+        int[] captured = {KeyEvent.KEYCODE_UNKNOWN};
+        LinearLayout body = column();
+        body.setPadding(dp(20), dp(6), dp(20), dp(6));
+        Button capture = button(callbackKeyLabel(previousKey), false, () -> {});
+        capture.setOnClickListener(view -> {
+            listening[0] = true;
+            capture.setText("Premi il tasto da associare");
+        });
+        add(body, capture, 4);
+
+        Spinner method = new Spinner(activity);
+        KeyCallbacks.Method[] methods = KeyCallbacks.Method.values();
+        ArrayAdapter<KeyCallbacks.Method> choices =
+                new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, methods);
+        choices.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        method.setAdapter(choices);
+        method.setContentDescription("Metodo HTTP");
+        if (previous != null) method.setSelection(previous.method.ordinal());
+        add(body, method, 8);
+
+        EditText url = new EditText(activity);
+        url.setSingleLine(true);
+        url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        url.setHint("Indirizzo HTTP o HTTPS");
+        if (previous != null) url.setText(previous.url.toExternalForm());
+        add(body, url, 6);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle("Azione HTTP durante la scrittura")
+                .setView(body)
+                .setNegativeButton("Annulla", (dialog, which) -> showKeyCallbacks())
+                .setPositiveButton("Salva", null);
+        if (previous != null) {
+            builder.setNeutralButton("Rimuovi", (dialog, which) -> {
+                callbacks.remove(previousKey);
+                showKeyCallbacks();
+            });
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnKeyListener((window, code, event) -> {
+            if (captured[0] != KeyEvent.KEYCODE_UNKNOWN && captured[0] == code) {
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    captured[0] = KeyEvent.KEYCODE_UNKNOWN;
+                }
+                return true;
+            }
+            if (!listening[0] || code == KeyEvent.KEYCODE_UNKNOWN || code == KeyEvent.KEYCODE_BACK) return false;
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                key[0] = code;
+                captured[0] = code;
+                listening[0] = false;
+                capture.setText(callbackKeyLabel(code));
+            }
+            return true;
+        });
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(save -> {
+                    if (key[0] == KeyEvent.KEYCODE_UNKNOWN || listening[0]) {
+                        capture.setText("Premi il tasto da associare");
+                        listening[0] = true;
+                        capture.requestFocus();
+                        return;
+                    }
+                    KeyCallbacks.Callback callback;
+                    try {
+                        callback = new KeyCallbacks.Callback(methods[method.getSelectedItemPosition()],
+                                url.getText().toString().trim());
+                    } catch (IOException | URISyntaxException invalid) {
+                        url.setError("Inserisci un indirizzo HTTP o HTTPS valido");
+                        return;
+                    }
+                    if (key[0] != previousKey && callbacks.get(key[0]) != null) {
+                        new AlertDialog.Builder(activity)
+                                .setMessage("Sostituire l’azione già associata a " + KeyCallbacks.label(key[0]) + "?")
+                                .setNegativeButton("Annulla", null)
+                                .setPositiveButton("Sostituisci", (confirmation, which) ->
+                                        saveCallback(dialog, previousKey, key[0], callback))
+                                .show();
+                    } else {
+                        saveCallback(dialog, previousKey, key[0], callback);
+                    }
+                }));
+        dialog.show();
+        capture.requestFocus();
+    }
+
+    private void saveCallback(AlertDialog dialog, int previousKey, int key, KeyCallbacks.Callback callback) {
+        callbacks.save(previousKey, key, callback);
+        dialog.dismiss();
+        showKeyCallbacks();
+    }
+
+    private static String callbackKeyLabel(int key) {
+        return key == KeyEvent.KEYCODE_UNKNOWN ? "Scegli un tasto" : "Tasto · " + KeyCallbacks.label(key);
     }
 
     private void section(LinearLayout content, String label, Option... options) {
